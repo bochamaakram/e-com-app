@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { products } from '../data/products';
 
 const CartContext = createContext();
 
@@ -10,57 +11,116 @@ export const CartProvider = ({ children }) => {
         return savedCart ? JSON.parse(savedCart) : [];
     });
 
+    const [orders, setOrders] = useState(() => {
+        const savedOrders = localStorage.getItem('orders');
+        return savedOrders ? JSON.parse(savedOrders) : [];
+    });
+
     useEffect(() => {
         localStorage.setItem('cart', JSON.stringify(cart));
     }, [cart]);
 
-    const addToCart = (product) => {
-        setCart((prevCart) => {
-            const existingItem = prevCart.find((item) => item.id === product.id);
+    useEffect(() => {
+        localStorage.setItem('orders', JSON.stringify(orders));
+    }, [orders]);
+
+    const addToCart = (productId, quantity = 1) => {
+        setCart(prevCart => {
+            const existingItem = prevCart.find(item => item.productId === productId);
             if (existingItem) {
-                return prevCart.map((item) =>
-                    item.id === product.id ? { ...item, quantity: item.quantity + 1 } : item
+                return prevCart.map(item =>
+                    item.productId === productId
+                        ? { ...item, quantity: item.quantity + quantity }
+                        : item
                 );
             }
-            return [...prevCart, { ...product, quantity: 1 }];
+            return [...prevCart, { productId, quantity, deliveryOptionId: '1' }];
         });
     };
 
-    const removeFromCart = (id) => {
-        setCart((prevCart) => prevCart.filter((item) => item.id !== id));
+    const removeFromCart = (productId) => {
+        setCart(prevCart => prevCart.filter(item => item.productId !== productId));
     };
 
-    const updateQuantity = (id, quantity) => {
-        if (quantity < 1) return;
-        setCart((prevCart) =>
-            prevCart.map((item) => (item.id === id ? { ...item, quantity } : item))
+    const updateQuantity = (productId, newQuantity) => {
+        if (newQuantity < 0) return;
+        if (newQuantity === 0) {
+            removeFromCart(productId);
+            return;
+        }
+        setCart(prevCart =>
+            prevCart.map(item =>
+                item.productId === productId ? { ...item, quantity: newQuantity } : item
+            )
         );
     };
 
-    const clearCart = () => {
-        setCart([]);
+    const updateDeliveryOption = (productId, deliveryOptionId) => {
+        setCart(prevCart =>
+            prevCart.map(item =>
+                item.productId === productId ? { ...item, deliveryOptionId } : item
+            )
+        );
     };
 
-    const getCartTotal = () => {
-        return cart.reduce((total, item) => total + item.price * item.quantity, 0);
+    const getCartQuantity = () => {
+        return cart.reduce((total, item) => total + item.quantity, 0);
     };
 
-    const getCartCount = () => {
-        return cart.reduce((count, item) => count + item.quantity, 0);
+    const getCartSummary = () => {
+        let itemsPriceCents = 0;
+        let shippingPriceCents = 0;
+
+        cart.forEach(cartItem => {
+            const product = products.find(p => p.id === cartItem.productId);
+            if (product) {
+                itemsPriceCents += product.priceCents * cartItem.quantity;
+            }
+
+            // Basic shipping logic based on deliveryOptionId (mocked)
+            if (cartItem.deliveryOptionId === '2') shippingPriceCents += 499;
+            if (cartItem.deliveryOptionId === '3') shippingPriceCents += 999;
+        });
+
+        const totalBeforeTaxCents = itemsPriceCents + shippingPriceCents;
+        const taxCents = totalBeforeTaxCents * 0.1;
+        const totalCents = totalBeforeTaxCents + taxCents;
+
+        return {
+            itemsPriceCents,
+            shippingPriceCents,
+            totalBeforeTaxCents,
+            taxCents,
+            totalCents
+        };
+    };
+
+    const placeOrder = () => {
+        const summary = getCartSummary();
+        const newOrder = {
+            id: crypto.randomUUID(),
+            date: new Date().toLocaleDateString('en-US', { month: 'long', day: 'numeric' }),
+            totalCents: summary.totalCents,
+            items: [...cart]
+        };
+
+        setOrders(prev => [newOrder, ...prev]);
+        setCart([]); // Clear cart
+        return newOrder.id;
     };
 
     return (
-        <CartContext.Provider
-            value={{
-                cart,
-                addToCart,
-                removeFromCart,
-                updateQuantity,
-                clearCart,
-                getCartTotal,
-                getCartCount,
-            }}
-        >
+        <CartContext.Provider value={{
+            cart,
+            orders,
+            addToCart,
+            removeFromCart,
+            updateQuantity,
+            updateDeliveryOption,
+            getCartQuantity,
+            getCartSummary,
+            placeOrder
+        }}>
             {children}
         </CartContext.Provider>
     );

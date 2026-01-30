@@ -1,0 +1,154 @@
+.product-page {
+    max-width: 1200px;
+    margin: 90px auto 50px;
+    padding: 0 20px;
+}
+
+.back-link {
+    display: inline-block;
+    margin-bottom: 20px;
+    color: rgb(33, 33, 33);
+    text-decoration: none;
+}
+
+.back-link:hover {
+    text-decoration: underline;
+}
+
+.product-details-grid {
+    display: grid;
+    grid-template-columns: 35% 40% 25%;
+    gap: 30px;
+}
+
+@media (max-width: 1000px) {
+    .product-details-grid {
+        grid-template-columns: 1fr;
+        max-width: 600px;
+        margin: 0 auto;
+    }
+}
+
+.product-main-image {
+    width: 100%;
+    max-width: 400px;
+    object-fit: contain;
+}
+
+.product-title {
+    font-size: 24px;
+    font-weight: 500;
+    line-height: 32px;
+    margin: 0 0 10px;
+}
+
+.product-rating-row {
+    display: flex;
+    align-items: center;
+    margin-bottom: 15px;
+    border-bottom: 1px solid #e7e7e7;
+    padding-bottom: 15px;
+}
+
+.product-rating-stars {
+    width: 100px;
+    margin-right: 10px;
+}
+
+.product-rating-count {
+    color: rgb(0, 113, 133);
+    font-size: 14px;
+}
+
+.product-price-row {
+    margin-bottom: 15px;
+}
+
+.product-price {
+    font-size: 18px;
+    font-weight: 500;
+}
+
+.product-description {
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.action-box {
+    border: 1px solid #d5d9d9;
+    border-radius: 8px;
+    padding: 20px;
+}
+
+.action-price-row {
+    margin-bottom: 10px;
+}
+
+.action-price {
+    font-size: 20px;
+    font-weight: 500;
+    color: #B12704;
+}
+
+.action-stock-row {
+    margin-bottom: 15px;
+}
+
+.in-stock {
+    color: rgb(0, 118, 0);
+    font-size: 18px;
+    font-weight: 500;
+}
+
+.action-quantity-row {
+    margin-bottom: 15px;
+    display: flex;
+    align-items: center;
+}
+
+.action-quantity-row label {
+    margin-right: 10px;
+    font-size: 14px;
+}
+
+.add-to-cart-button {
+    width: 100%;
+    border-radius: 20px;
+    background-color: rgb(255, 216, 20);
+    border-color: #FCD200;
+    color: #0F1111;
+    box-shadow: 0 2px 5px rgba(213, 217, 217, 0.5);
+    margin-bottom: 10px;
+}
+
+.add-to-cart-button:hover {
+    background-color: #F7CA00;
+    border-color: #F2C200;
+}
+
+/* Use purple theme if desired, overriding the yellow Amazon-ish style above
+   since user asked for green -> purple. I will apply purple theme here to be consistent.
+*/
+
+.add-to-cart-button.button-primary {
+    background-color: rgb(124, 58, 237);
+    color: white;
+    border: 1px solid transparent;
+    border-radius: 5px;
+}
+
+.add-to-cart-button.button-primary:hover {
+    background-color: rgba(124, 58, 237, 0.75);
+}
+
+.added-to-cart-message {
+    color: rgb(124, 58, 237);
+    display: flex;
+    align-items: center;
+    font-size: 14px;
+    margin-top: 10px;
+}
+
+.added-to-cart-message img {
+    margin-right: 5px;
+}

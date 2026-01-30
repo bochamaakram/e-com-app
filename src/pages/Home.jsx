@@ -1,57 +1,129 @@
-import React from 'react';
-import Hero from '../components/Hero';
-import ProductCard from '../components/ProductCard';
+import React, { useState, useEffect } from 'react';
+import { useSearchParams, Link } from 'react-router-dom';
+import Header from '../components/Header';
+import { products } from '../data/products';
+import { useCart } from '../context/CartContext';
+import StarRating from '../components/StarRating';
+import '../styles/pages/index.css';
 
 const Home = () => {
-    // Mock Data
-    const featuredProducts = [
-        { id: 1, name: "Premium Leather Bag", price: 129, description: "Handcrafted Italian leather." },
-        { id: 2, name: "Minimalist Watch", price: 199, description: "Timeless design for every occasion." },
-        { id: 3, name: "Wool Blend Coat", price: 299, description: "Warm, stylish, and durable." },
-        { id: 4, name: "Suede Loafers", price: 149, description: "Comfort meets sophistication." },
-    ];
+    const { addToCart } = useCart();
+    const [searchParams] = useSearchParams();
+    const [addedMessages, setAddedMessages] = useState({});
+
+    const searchTerm = searchParams.get('search') || '';
+
+    const filteredProducts = products.filter(product => {
+        if (!searchTerm) return true;
+        return product.name.toLowerCase().includes(searchTerm.toLowerCase());
+    });
+
+    const handleAddToCart = (productId, quantity) => {
+        addToCart(productId, quantity);
+
+        // Show "Added" message
+        setAddedMessages(prev => ({ ...prev, [productId]: true }));
+
+        // Hide after 2 seconds
+        setTimeout(() => {
+            setAddedMessages(prev => ({ ...prev, [productId]: false }));
+        }, 2000);
+    };
 
     return (
-        <div className="container" style={{ paddingBottom: '4rem' }}>
-            <Hero />
-
-            <section>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'end', marginBottom: '2rem' }}>
-                    <h2 style={{ fontSize: '2rem', fontWeight: '700' }}>Featured Collection</h2>
-                    <a href="/products" style={{ color: 'var(--primary)', fontWeight: '600' }}>View All &rarr;</a>
-                </div>
-
-                <div style={{
-                    display: 'grid',
-                    gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
-                    gap: '2rem'
-                }}>
-                    {featuredProducts.map(product => (
-                        <ProductCard key={product.id} product={product} />
+        <div>
+            <Header />
+            <div className="home-page">
+                <div className="products-grid">
+                    {filteredProducts.length === 0 ? (
+                        <div style={{ padding: '20px', fontSize: '1.2rem' }}>No products found matching "{searchTerm}".</div>
+                    ) : filteredProducts.map(product => (
+                        <ProductItem
+                            key={product.id}
+                            product={product}
+                            onAddToCart={handleAddToCart}
+                            showAddedMessage={!!addedMessages[product.id]}
+                        />
                     ))}
                 </div>
-            </section>
+            </div>
+        </div>
+    );
+};
 
-            <section style={{ marginTop: '6rem', textAlign: 'center' }}>
-                <h2 style={{ fontSize: '2rem', fontWeight: '700', marginBottom: '1rem' }}>Why Shop With Us?</h2>
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '2rem', marginTop: '3rem' }}>
-                    <div style={{ padding: '2rem', backgroundColor: 'white', borderRadius: 'var(--radius-lg)', boxShadow: 'var(--shadow-sm)' }}>
-                        <div style={{ fontSize: '2rem', marginBottom: '1rem' }}>🚚</div>
-                        <h3 style={{ fontWeight: '600', marginBottom: '0.5rem' }}>Free Shipping</h3>
-                        <p style={{ color: 'var(--text-muted)' }}>On all orders over $100</p>
-                    </div>
-                    <div style={{ padding: '2rem', backgroundColor: 'white', borderRadius: 'var(--radius-lg)', boxShadow: 'var(--shadow-sm)' }}>
-                        <div style={{ fontSize: '2rem', marginBottom: '1rem' }}>🛡️</div>
-                        <h3 style={{ fontWeight: '600', marginBottom: '0.5rem' }}>Secure Payment</h3>
-                        <p style={{ color: 'var(--text-muted)' }}>100% secure payment</p>
-                    </div>
-                    <div style={{ padding: '2rem', backgroundColor: 'white', borderRadius: 'var(--radius-lg)', boxShadow: 'var(--shadow-sm)' }}>
-                        <div style={{ fontSize: '2rem', marginBottom: '1rem' }}>↩️</div>
-                        <h3 style={{ fontWeight: '600', marginBottom: '0.5rem' }}>Easy Returns</h3>
-                        <p style={{ color: 'var(--text-muted)' }}>30 day return policy</p>
-                    </div>
+const ProductItem = ({ product, onAddToCart, showAddedMessage }) => {
+    const [quantity, setQuantity] = useState(1);
+    const [currentRating, setCurrentRating] = useState(0);
+    const [ratingCount, setRatingCount] = useState(product.rating.count);
+
+    useEffect(() => {
+        if (product) {
+            setRatingCount(product.rating.count);
+            // Extract number from string
+            const match = product.rating.stars.match(/rating-(\d+)/);
+            if (match) {
+                const rawValue = parseInt(match[1], 10);
+                setCurrentRating(rawValue / 10);
+            } else {
+                setCurrentRating(0);
+            }
+        }
+    }, [product]);
+
+    const handleRatingChange = (newRating) => {
+        setCurrentRating(newRating);
+        setRatingCount(prev => prev + 1);
+    };
+
+    return (
+        <div className="product-container">
+            <div className="product-image-container">
+                <Link to={`/product/${product.id}`}>
+                    <img className="product-image" src={`/${product.image}`} alt={product.name} />
+                </Link>
+            </div>
+
+            <div className="product-name limit-text-to-2-lines">
+                <Link to={`/product/${product.id}`} style={{ textDecoration: 'none', color: 'inherit' }}>
+                    {product.name}
+                </Link>
+            </div>
+
+            <div className="product-rating-container">
+                <StarRating
+                    initialRating={currentRating}
+                    onRatingChange={handleRatingChange}
+                />
+                <div className="product-rating-count link-primary" style={{ marginLeft: '5px' }}>
+                    {ratingCount}
                 </div>
-            </section>
+            </div>
+
+            <div className="product-price">
+                ${(product.priceCents / 100).toFixed(2)}
+            </div>
+
+            <div className="product-quantity-container">
+                <select value={quantity} onChange={(e) => setQuantity(Number(e.target.value))}>
+                    {[...Array(10)].map((_, i) => (
+                        <option key={i + 1} value={i + 1}>{i + 1}</option>
+                    ))}
+                </select>
+            </div>
+
+            <div className="product-spacer"></div>
+
+            <div className="added-to-cart" style={{ opacity: showAddedMessage ? 1 : 0 }}>
+                <img src="/images/icons/checkmark.png" alt="checkmark" />
+                Added
+            </div>
+
+            <button
+                className="add-to-cart-button button-primary"
+                onClick={() => onAddToCart(product.id, quantity)}
+            >
+                Add to Cart
+            </button>
         </div>
     );
 };
